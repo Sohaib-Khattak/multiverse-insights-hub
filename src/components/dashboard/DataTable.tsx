@@ -32,10 +32,18 @@ interface DataTableProps {
 }
 
 const mockEmployees: Employee[] = [
-  { id: "1", name: "Sarah Johnson", position: "Senior Developer", salary: "$85,000", projects: 3, status: "active" },
-  { id: "2", name: "Michael Chen", position: "UI/UX Designer", salary: "$72,000", projects: 2, status: "active" },
-  { id: "3", name: "Alex Rodriguez", position: "Project Manager", salary: "$95,000", projects: 5, status: "on-leave" },
-  { id: "4", name: "Emma Wilson", position: "Full Stack Developer", salary: "$78,000", projects: 4, status: "active" },
+  { id: "1", name: "David Manning", position: "Manager", salary: "£8,912.00", projects: 2, status: "inactive" },
+  { id: "2", name: "Julie Herman", position: "Designer", salary: "£3,137.00", projects: 14, status: "active" },
+  { id: "3", name: "Anthony Christian", position: "Team Lead", salary: "£7,702.00", projects: 13, status: "inactive" },
+  { id: "4", name: "Renee Zavala", position: "Designer", salary: "£5,461.00", projects: 14, status: "active" },
+  { id: "5", name: "Amanda Brown", position: "Team Lead", salary: "£7,846.00", projects: 11, status: "active" },
+  { id: "6", name: "Nathan Thompson", position: "Manager", salary: "£4,997.00", projects: 7, status: "inactive" },
+  { id: "7", name: "James Brown", position: "Designer", salary: "£8,347.00", projects: 4, status: "active" },
+  { id: "8", name: "William Moreno", position: "Manager", salary: "£8,956.00", projects: 14, status: "inactive" },
+  { id: "9", name: "Jeff Compton", position: "Manager", salary: "£6,431.00", projects: 1, status: "active" },
+  { id: "10", name: "Chris Snow", position: "Manager", salary: "£3,028.00", projects: 12, status: "active" },
+  { id: "11", name: "Mitchell Sweeney", position: "Developer", salary: "£3,800.00", projects: 11, status: "inactive" },
+  { id: "12", name: "Nicholas Whitaker", position: "Developer", salary: "£7,279.00", projects: 11, status: "active" },
 ];
 
 const mockProjects: Project[] = [
