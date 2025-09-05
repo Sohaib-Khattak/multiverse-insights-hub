@@ -1,5 +1,13 @@
-import { Card } from "@/components/ui/card";
+import React, { useEffect, useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Users, Briefcase, CheckCircle, Clock, DollarSign, Star } from "lucide-react";
+import { createClient } from '@supabase/supabase-js';
+
+const supabase = createClient(
+  'https://gpljcollaoxzlkefitxd.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwbGpjb2xsYW94emxrZWZpdHhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcwOTU4NDIsImV4cCI6MjA3MjY3MTg0Mn0.SdCEZSb47rSq04IgDbraYreIcAUeyE2991MCKQeg-bs'
+);
 
 interface MetricCardProps {
   title: string;
@@ -33,7 +41,7 @@ const MetricCard = ({ title, value, change, changeType, icon: Icon }: MetricCard
 };
 
 const MetricsCards = () => {
-  const metrics = [
+  const [metrics, setMetrics] = useState([
     {
       title: "Total Employees",
       value: "12",
@@ -76,7 +84,76 @@ const MetricsCards = () => {
       changeType: "positive" as const,
       icon: Star,
     },
-  ];
+  ]);
+
+  const fetchMetrics = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('company_metrics')
+        .select('*')
+        .order('last_updated', { ascending: false })
+        .limit(1);
+      
+      if (error) {
+        console.error('Error fetching metrics:', error);
+        return;
+      }
+      
+      if (data && data.length > 0) {
+        const companyData = data[0];
+        setMetrics([
+          {
+            title: "Total Employees",
+            value: companyData.total_employees?.toString() || "0",
+            change: "Active workforce",
+            changeType: "positive" as const,
+            icon: Users,
+          },
+          {
+            title: "Active Projects",
+            value: companyData.active_projects?.toString() || "0",
+            change: "Currently running",
+            changeType: "positive" as const,
+            icon: Briefcase,
+          },
+          {
+            title: "Completed Projects",
+            value: companyData.completed_projects?.toString() || "0",
+            change: "Successfully delivered",
+            changeType: "positive" as const,
+            icon: CheckCircle,
+          },
+          {
+            title: "Pending Reviews",
+            value: companyData.pending_reviews?.toString() || "0",
+            change: "Awaiting feedback",
+            changeType: "neutral" as const,
+            icon: Clock,
+          },
+          {
+            title: "Monthly Revenue",
+            value: companyData.monthly_revenue || "£0K",
+            change: "Average per month",
+            changeType: "positive" as const,
+            icon: DollarSign,
+          },
+          {
+            title: "Client Rating",
+            value: companyData.client_rating?.toFixed(1) || "0.0",
+            change: "Overall satisfaction",
+            changeType: "positive" as const,
+            icon: Star,
+          },
+        ]);
+      }
+    } catch (error) {
+      console.error('Error:', error);
+    }
+  };
+
+  useEffect(() => {
+    fetchMetrics();
+  }, []);
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

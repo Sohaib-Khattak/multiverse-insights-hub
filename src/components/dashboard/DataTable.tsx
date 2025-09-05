@@ -1,13 +1,20 @@
+import React, { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal, Edit, Trash2, Eye } from "lucide-react";
+import { MoreHorizontal, Edit, Trash2, Eye, RefreshCw } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { createClient } from '@supabase/supabase-js';
+
+const supabase = createClient(
+  'https://gpljcollaoxzlkefitxd.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwbGpjb2xsYW94emxrZWZpdHhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcwOTU4NDIsImV4cCI6MjA3MjY3MTg0Mn0.SdCEZSb47rSq04IgDbraYreIcAUeyE2991MCKQeg-bs'
+);
 
 interface Employee {
   id: string;
@@ -31,21 +38,6 @@ interface DataTableProps {
   type: "employees" | "projects" | "clients";
 }
 
-const mockEmployees: Employee[] = [
-  { id: "1", name: "David Manning", position: "Manager", salary: "£8,912.00", projects: 2, status: "inactive" },
-  { id: "2", name: "Julie Herman", position: "Designer", salary: "£3,137.00", projects: 14, status: "active" },
-  { id: "3", name: "Anthony Christian", position: "Team Lead", salary: "£7,702.00", projects: 13, status: "inactive" },
-  { id: "4", name: "Renee Zavala", position: "Designer", salary: "£5,461.00", projects: 14, status: "active" },
-  { id: "5", name: "Amanda Brown", position: "Team Lead", salary: "£7,846.00", projects: 11, status: "active" },
-  { id: "6", name: "Nathan Thompson", position: "Manager", salary: "£4,997.00", projects: 7, status: "inactive" },
-  { id: "7", name: "James Brown", position: "Designer", salary: "£8,347.00", projects: 4, status: "active" },
-  { id: "8", name: "William Moreno", position: "Manager", salary: "£8,956.00", projects: 14, status: "inactive" },
-  { id: "9", name: "Jeff Compton", position: "Manager", salary: "£6,431.00", projects: 1, status: "active" },
-  { id: "10", name: "Chris Snow", position: "Manager", salary: "£3,028.00", projects: 12, status: "active" },
-  { id: "11", name: "Mitchell Sweeney", position: "Developer", salary: "£3,800.00", projects: 11, status: "inactive" },
-  { id: "12", name: "Nicholas Whitaker", position: "Developer", salary: "£7,279.00", projects: 11, status: "active" },
-];
-
 const mockProjects: Project[] = [
   { id: "1", name: "E-commerce Platform", client: "TechCorp", status: "in-progress", progress: 75, deadline: "2024-03-15" },
   { id: "2", name: "Mobile Banking App", client: "FinanceX", status: "completed", progress: 100, deadline: "2024-02-01" },
@@ -53,6 +45,60 @@ const mockProjects: Project[] = [
 ];
 
 const DataTable = ({ type }: DataTableProps) => {
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [projects, setProjects] = useState<Project[]>(mockProjects);
+  const [loading, setLoading] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+
+  const fetchEmployees = async () => {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('employees')
+        .select('*')
+        .order('name');
+      
+      if (error) {
+        console.error('Error fetching employees:', error);
+        return;
+      }
+      
+      if (data) {
+        setEmployees(data);
+      }
+    } catch (error) {
+      console.error('Error:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const syncWithGoogleSheets = async () => {
+    try {
+      setSyncing(true);
+      const response = await supabase.functions.invoke('sync-google-sheets');
+      
+      if (response.error) {
+        console.error('Sync error:', response.error);
+        return;
+      }
+      
+      // Refresh the employee data after sync
+      await fetchEmployees();
+      console.log('Sync completed successfully');
+    } catch (error) {
+      console.error('Sync error:', error);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  useEffect(() => {
+    if (type === 'employees') {
+      fetchEmployees();
+    }
+  }, [type]);
+
   const getStatusBadge = (status: string) => {
     const variants = {
       active: "bg-success text-success-foreground",
@@ -98,33 +144,50 @@ const DataTable = ({ type }: DataTableProps) => {
     return (
       <Card className="bg-gradient-card border-border shadow-card">
         <div className="p-6">
-          <h3 className="text-lg font-semibold text-foreground mb-4">Employee Management</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left py-3 text-sm font-medium text-muted-foreground">Name</th>
-                  <th className="text-left py-3 text-sm font-medium text-muted-foreground">Position</th>
-                  <th className="text-left py-3 text-sm font-medium text-muted-foreground">Salary</th>
-                  <th className="text-left py-3 text-sm font-medium text-muted-foreground">Projects</th>
-                  <th className="text-left py-3 text-sm font-medium text-muted-foreground">Status</th>
-                  <th className="text-left py-3 text-sm font-medium text-muted-foreground">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mockEmployees.map((employee) => (
-                  <tr key={employee.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
-                    <td className="py-4 text-sm font-medium text-foreground">{employee.name}</td>
-                    <td className="py-4 text-sm text-muted-foreground">{employee.position}</td>
-                    <td className="py-4 text-sm font-medium text-foreground">{employee.salary}</td>
-                    <td className="py-4 text-sm text-muted-foreground">{employee.projects}</td>
-                    <td className="py-4">{getStatusBadge(employee.status)}</td>
-                    <td className="py-4"><ActionMenu /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-semibold text-foreground">Employee Management</h3>
+            <Button 
+              onClick={syncWithGoogleSheets} 
+              disabled={syncing}
+              variant="outline"
+              size="sm"
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${syncing ? 'animate-spin' : ''}`} />
+              {syncing ? 'Syncing...' : 'Sync with Google Sheets'}
+            </Button>
           </div>
+          {loading ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="text-muted-foreground">Loading employees...</div>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left py-3 text-sm font-medium text-muted-foreground">Name</th>
+                    <th className="text-left py-3 text-sm font-medium text-muted-foreground">Position</th>
+                    <th className="text-left py-3 text-sm font-medium text-muted-foreground">Salary</th>
+                    <th className="text-left py-3 text-sm font-medium text-muted-foreground">Projects</th>
+                    <th className="text-left py-3 text-sm font-medium text-muted-foreground">Status</th>
+                    <th className="text-left py-3 text-sm font-medium text-muted-foreground">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {employees.map((employee) => (
+                    <tr key={employee.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
+                      <td className="py-4 text-sm font-medium text-foreground">{employee.name}</td>
+                      <td className="py-4 text-sm text-muted-foreground">{employee.position}</td>
+                      <td className="py-4 text-sm font-medium text-foreground">{employee.salary}</td>
+                      <td className="py-4 text-sm text-muted-foreground">{employee.projects}</td>
+                      <td className="py-4">{getStatusBadge(employee.status)}</td>
+                      <td className="py-4"><ActionMenu /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </Card>
     );
