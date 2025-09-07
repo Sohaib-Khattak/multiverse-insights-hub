@@ -7,6 +7,7 @@ import ChatInterface from "@/components/dashboard/ChatInterface";
 import FileUpload from "@/components/dashboard/FileUpload";
 import AnalyticsView from "@/components/dashboard/AnalyticsView";
 import ClientsView from "@/components/dashboard/ClientsView";
+import ReviewsView from "@/components/dashboard/ReviewsView";
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState("overview");
@@ -107,6 +108,17 @@ const Dashboard = () => {
                 </div>
               </div>
             </div>
+          </div>
+        );
+      
+      case "reviews":
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-2xl font-bold text-foreground mb-2">Client Reviews</h2>
+              <p className="text-muted-foreground">Manage and monitor client feedback and ratings.</p>
+            </div>
+            <ReviewsView />
           </div>
         );
       

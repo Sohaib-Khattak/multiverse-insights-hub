@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { TrendingUp, TrendingDown, Users, DollarSign, Clock, Star } from "lucide-react";
 import { createClient } from '@supabase/supabase-js';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from 'recharts';
 
 const supabase = createClient(
   'https://gpljcollaoxzlkefitxd.supabase.co',
@@ -19,87 +20,67 @@ interface AnalyticsData {
   departmentBreakdown: Array<{ department: string; count: number; avgSalary: number }>;
 }
 
+// Mock data for charts
+const mockRevenueData = [
+  { month: 'Jan', revenue: 45000, projects: 12 },
+  { month: 'Feb', revenue: 52000, projects: 14 },
+  { month: 'Mar', revenue: 48000, projects: 13 },
+  { month: 'Apr', revenue: 61000, projects: 16 },
+  { month: 'May', revenue: 55000, projects: 15 },
+  { month: 'Jun', revenue: 67000, projects: 18 }
+];
+
+const mockEmployeeGrowthData = [
+  { month: 'Jan', employees: 45 },
+  { month: 'Feb', employees: 47 },
+  { month: 'Mar', employees: 50 },
+  { month: 'Apr', employees: 52 },
+  { month: 'May', employees: 55 },
+  { month: 'Jun', employees: 58 }
+];
+
+const mockDepartmentData = [
+  { name: 'Engineering', value: 35, color: '#8884d8' },
+  { name: 'Design', value: 20, color: '#82ca9d' },
+  { name: 'Marketing', value: 15, color: '#ffc658' },
+  { name: 'Sales', value: 20, color: '#ff7300' },
+  { name: 'HR', value: 10, color: '#00ff00' }
+];
+
+const mockAnalyticsData: AnalyticsData = {
+  totalEmployees: 58,
+  activeProjects: 18,
+  completedProjects: 142,
+  totalRevenue: "£67K",
+  avgSalary: 52000,
+  topPerformers: [
+    { name: "John Smith", projects: 8, position: "Senior Engineer" },
+    { name: "Sarah Johnson", projects: 7, position: "Lead Designer" },
+    { name: "Mike Wilson", projects: 6, position: "Project Manager" }
+  ],
+  departmentBreakdown: [
+    { department: "Engineering", count: 20, avgSalary: 65000 },
+    { department: "Design", count: 12, avgSalary: 55000 },
+    { department: "Marketing", count: 9, avgSalary: 45000 },
+    { department: "Sales", count: 12, avgSalary: 48000 },
+    { department: "HR", count: 5, avgSalary: 50000 }
+  ]
+};
+
 const AnalyticsView = () => {
-  const [analytics, setAnalytics] = useState<AnalyticsData>({
-    totalEmployees: 0,
-    activeProjects: 0,
-    completedProjects: 0,
-    totalRevenue: "£0K",
-    avgSalary: 0,
-    topPerformers: [],
-    departmentBreakdown: []
-  });
+  const [analytics, setAnalytics] = useState<AnalyticsData>(mockAnalyticsData);
   const [loading, setLoading] = useState(true);
 
   const fetchAnalytics = async () => {
     try {
       setLoading(true);
-
-      // Fetch employees data
-      const { data: employees, error: empError } = await supabase
-        .from('employees')
-        .select('*');
-
-      // Fetch company metrics
-      const { data: metrics, error: metricsError } = await supabase
-        .from('company_metrics')
-        .select('*')
-        .order('last_updated', { ascending: false })
-        .limit(1);
-
-      if (empError || metricsError) {
-        console.error('Error fetching analytics:', empError || metricsError);
-        return;
-      }
-
-      // Process employee data for analytics
-      const totalEmployees = employees?.length || 0;
-      const avgSalary = employees?.length ? 
-        employees.reduce((sum, emp) => sum + (parseFloat(emp.salary.replace(/[£,]/g, '')) || 0), 0) / employees.length : 0;
-
-      // Get top performers (employees with most projects)
-      const topPerformers = employees
-        ?.sort((a, b) => (b.projects || 0) - (a.projects || 0))
-        .slice(0, 3)
-        .map(emp => ({
-          name: emp.name,
-          projects: emp.projects || 0,
-          position: emp.position
-        })) || [];
-
-      // Get department breakdown
-      const departmentMap = new Map();
-      employees?.forEach(emp => {
-        const dept = emp.position || 'Unknown';
-        if (!departmentMap.has(dept)) {
-          departmentMap.set(dept, { count: 0, totalSalary: 0 });
-        }
-        const deptData = departmentMap.get(dept);
-        deptData.count += 1;
-        deptData.totalSalary += parseFloat(emp.salary.replace(/[£,]/g, '')) || 0;
-      });
-
-      const departmentBreakdown = Array.from(departmentMap.entries()).map(([dept, data]) => ({
-        department: dept,
-        count: data.count,
-        avgSalary: Math.round(data.totalSalary / data.count)
-      }));
-
-      const metricsData = metrics?.[0];
-
-      setAnalytics({
-        totalEmployees,
-        activeProjects: metricsData?.active_projects || 0,
-        completedProjects: metricsData?.completed_projects || 0,
-        totalRevenue: metricsData?.monthly_revenue || "£0K",
-        avgSalary: Math.round(avgSalary),
-        topPerformers,
-        departmentBreakdown
-      });
-
+      // For now, use mock data until Supabase tables are properly set up
+      setTimeout(() => {
+        setAnalytics(mockAnalyticsData);
+        setLoading(false);
+      }, 500);
     } catch (error) {
       console.error('Error fetching analytics:', error);
-    } finally {
       setLoading(false);
     }
   };
@@ -196,28 +177,116 @@ const AnalyticsView = () => {
         </CardContent>
       </Card>
 
-      {/* Department Breakdown */}
-      <Card className="bg-gradient-card border-border shadow-card">
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold text-foreground">Department Breakdown</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {analytics.departmentBreakdown.map((dept, index) => (
-              <div key={index} className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium text-foreground">{dept.department}</p>
-                  <p className="text-sm text-muted-foreground">{dept.count} employees</p>
+      {/* Charts Row */}
+      <div className="grid gap-6 md:grid-cols-2">
+        {/* Revenue Trend Chart */}
+        <Card className="bg-gradient-card border-border shadow-card">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-foreground">Revenue Trend</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={mockRevenueData}>
+                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                <XAxis dataKey="month" className="text-muted-foreground" />
+                <YAxis className="text-muted-foreground" />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'hsl(var(--background))',
+                    border: '1px solid hsl(var(--border))',
+                    borderRadius: '6px'
+                  }}
+                />
+                <Line 
+                  type="monotone" 
+                  dataKey="revenue" 
+                  stroke="hsl(var(--primary))" 
+                  strokeWidth={2}
+                  dot={{ fill: 'hsl(var(--primary))' }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {/* Employee Growth Chart */}
+        <Card className="bg-gradient-card border-border shadow-card">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-foreground">Employee Growth</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={mockEmployeeGrowthData}>
+                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                <XAxis dataKey="month" className="text-muted-foreground" />
+                <YAxis className="text-muted-foreground" />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: 'hsl(var(--background))',
+                    border: '1px solid hsl(var(--border))',
+                    borderRadius: '6px'
+                  }}
+                />
+                <Bar dataKey="employees" fill="hsl(var(--primary))" />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Department Distribution and Breakdown */}
+      <div className="grid gap-6 md:grid-cols-2">
+        {/* Department Distribution Pie Chart */}
+        <Card className="bg-gradient-card border-border shadow-card">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-foreground">Department Distribution</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={mockDepartmentData}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={80}
+                  fill="#8884d8"
+                  dataKey="value"
+                >
+                  {mockDepartmentData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {/* Department Breakdown Table */}
+        <Card className="bg-gradient-card border-border shadow-card">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-foreground">Department Breakdown</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {analytics.departmentBreakdown.map((dept, index) => (
+                <div key={index} className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium text-foreground">{dept.department}</p>
+                    <p className="text-sm text-muted-foreground">{dept.count} employees</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-medium text-foreground">£{dept.avgSalary.toLocaleString()}</p>
+                    <p className="text-sm text-muted-foreground">avg salary</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="font-medium text-foreground">£{dept.avgSalary.toLocaleString()}</p>
-                  <p className="text-sm text-muted-foreground">avg salary</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 };

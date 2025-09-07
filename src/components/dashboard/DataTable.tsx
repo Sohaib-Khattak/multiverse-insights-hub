@@ -38,6 +38,50 @@ interface DataTableProps {
   type: "employees" | "projects" | "clients";
 }
 
+// Mock employee data for now until Supabase tables are set up
+const mockEmployees: Employee[] = [
+  {
+    id: "1",
+    name: "John Smith",
+    position: "Senior Engineer",
+    salary: "£65,000",
+    projects: 8,
+    status: "active"
+  },
+  {
+    id: "2", 
+    name: "Sarah Johnson",
+    position: "Lead Designer", 
+    salary: "£55,000",
+    projects: 7,
+    status: "active"
+  },
+  {
+    id: "3",
+    name: "Mike Wilson", 
+    position: "Project Manager",
+    salary: "£52,000", 
+    projects: 6,
+    status: "active"
+  },
+  {
+    id: "4",
+    name: "Emily Davis",
+    position: "Marketing Specialist", 
+    salary: "£42,000",
+    projects: 4,
+    status: "active"
+  },
+  {
+    id: "5",
+    name: "Robert Chen",
+    position: "Full Stack Developer", 
+    salary: "£58,000",
+    projects: 5,
+    status: "active"
+  }
+];
+
 const mockProjects: Project[] = [
   { id: "1", name: "E-commerce Platform", client: "TechCorp", status: "in-progress", progress: 75, deadline: "2024-03-15" },
   { id: "2", name: "Mobile Banking App", client: "FinanceX", status: "completed", progress: 100, deadline: "2024-02-01" },
@@ -45,7 +89,7 @@ const mockProjects: Project[] = [
 ];
 
 const DataTable = ({ type }: DataTableProps) => {
-  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>(mockEmployees);
   const [projects, setProjects] = useState<Project[]>(mockProjects);
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -53,22 +97,13 @@ const DataTable = ({ type }: DataTableProps) => {
   const fetchEmployees = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('employees')
-        .select('*')
-        .order('name');
-      
-      if (error) {
-        console.error('Error fetching employees:', error);
-        return;
-      }
-      
-      if (data) {
-        setEmployees(data);
-      }
+      // For now, use mock data until Supabase tables are properly set up
+      setTimeout(() => {
+        setEmployees(mockEmployees);
+        setLoading(false);
+      }, 500);
     } catch (error) {
-      console.error('Error:', error);
-    } finally {
+      console.error('Error fetching employees:', error);
       setLoading(false);
     }
   };
