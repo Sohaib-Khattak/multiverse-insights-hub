@@ -5,6 +5,8 @@ import MetricsCards from "@/components/dashboard/MetricsCards";
 import DataTable from "@/components/dashboard/DataTable";
 import ChatInterface from "@/components/dashboard/ChatInterface";
 import FileUpload from "@/components/dashboard/FileUpload";
+import AnalyticsView from "@/components/dashboard/AnalyticsView";
+import ClientsView from "@/components/dashboard/ClientsView";
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState("overview");
@@ -55,7 +57,18 @@ const Dashboard = () => {
               <h2 className="text-2xl font-bold text-foreground mb-2">Client Management</h2>
               <p className="text-muted-foreground">Manage client relationships and project assignments.</p>
             </div>
-            <DataTable type="clients" />
+            <ClientsView />
+          </div>
+        );
+      
+      case "analytics":
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-2xl font-bold text-foreground mb-2">Analytics Dashboard</h2>
+              <p className="text-muted-foreground">Detailed insights and analytics for your business.</p>
+            </div>
+            <AnalyticsView />
           </div>
         );
       

@@ -4,6 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Send, Bot, User, Plus, Trash2, Edit3 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { createClient } from '@supabase/supabase-js';
+import { toast } from "sonner";
+
+const supabase = createClient(
+  'https://gpljcollaoxzlkefitxd.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwbGpjb2xsYW94emxrZWZpdHhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcwOTU4NDIsImV4cCI6MjA3MjY3MTg0Mn0.SdCEZSb47rSq04IgDbraYreIcAUeyE2991MCKQeg-bs'
+);
 
 interface Message {
   id: string;
@@ -23,7 +30,7 @@ const ChatInterface = () => {
   ]);
   const [inputValue, setInputValue] = useState("");
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (!inputValue.trim()) return;
 
     const userMessage: Message = {
@@ -34,19 +41,37 @@ const ChatInterface = () => {
     };
 
     setMessages(prev => [...prev, userMessage]);
-
-    // Simulate bot response based on input
-    setTimeout(() => {
-      let botResponse = "I understand you want to: " + inputValue;
+    const command = inputValue.toLowerCase().trim();
+    
+    // Process the command and interact with database
+    setTimeout(async () => {
+      let botResponse = "";
       
-      if (inputValue.toLowerCase().includes("add")) {
-        botResponse = "✅ I'll help you add a new record. Please specify the details like: 'Add employee John Doe, Developer, $75000'";
-      } else if (inputValue.toLowerCase().includes("delete")) {
-        botResponse = "⚠️ I'll help you delete a record. Please confirm the ID or name of the record to delete.";
-      } else if (inputValue.toLowerCase().includes("update")) {
-        botResponse = "✏️ I'll help you update a record. Please specify what you'd like to change.";
-      } else if (inputValue.toLowerCase().includes("salary")) {
-        botResponse = "💰 I can help with salary information. Current average salary is $79,500. What would you like to know?";
+      try {
+        if (command.includes("add employee")) {
+          botResponse = await handleAddEmployee(inputValue);
+        } else if (command.includes("search") || command.includes("find")) {
+          botResponse = await handleSearchEmployee(inputValue);
+        } else if (command.includes("update") && command.includes("salary")) {
+          botResponse = await handleUpdateSalary(inputValue);
+        } else if (command.includes("delete") || command.includes("remove")) {
+          botResponse = await handleDeleteEmployee(inputValue);
+        } else if (command.includes("list") || command.includes("show all")) {
+          botResponse = await handleListEmployees();
+        } else if (command.includes("sync")) {
+          botResponse = await handleSyncData();
+        } else {
+          botResponse = `I can help you with:
+• Add employee: "Add employee John Doe, Developer, £75000"
+• Search: "Find employee John" or "Search for Developer"
+• Update salary: "Update salary for John Doe to £80000"
+• Delete: "Delete employee John Doe"
+• List all: "Show all employees"
+• Sync data: "Sync with Google Sheets"`;
+        }
+      } catch (error) {
+        console.error('Error processing command:', error);
+        botResponse = "❌ Sorry, there was an error processing your request. Please try again.";
       }
 
       const botMessage: Message = {
@@ -57,9 +82,160 @@ const ChatInterface = () => {
       };
 
       setMessages(prev => [...prev, botMessage]);
-    }, 1000);
+    }, 500);
 
     setInputValue("");
+  };
+
+  const handleAddEmployee = async (input: string): Promise<string> => {
+    // Parse input: "Add employee John Doe, Developer, £75000"
+    const parts = input.replace(/add employee/i, '').split(',').map(p => p.trim());
+    
+    if (parts.length < 3) {
+      return "❌ Please use format: 'Add employee [Name], [Position], [Salary]'";
+    }
+    
+    const [name, position, salary] = parts;
+    
+    try {
+      const { error } = await supabase
+        .from('employees')
+        .insert([
+          {
+            name,
+            position,
+            salary,
+            projects: 0,
+            status: 'active'
+          }
+        ]);
+      
+      if (error) throw error;
+      
+      toast.success("Employee added successfully!");
+      return `✅ Successfully added ${name} as ${position} with salary ${salary}`;
+    } catch (error) {
+      console.error('Error adding employee:', error);
+      return "❌ Failed to add employee. Please try again.";
+    }
+  };
+
+  const handleSearchEmployee = async (input: string): Promise<string> => {
+    const searchTerm = input.replace(/(search|find)/i, '').replace(/employee/i, '').trim();
+    
+    try {
+      const { data, error } = await supabase
+        .from('employees')
+        .select('*')
+        .or(`name.ilike.%${searchTerm}%,position.ilike.%${searchTerm}%`);
+      
+      if (error) throw error;
+      
+      if (!data || data.length === 0) {
+        return `❌ No employees found matching "${searchTerm}"`;
+      }
+      
+      const results = data.map(emp => 
+        `• ${emp.name} - ${emp.position} (${emp.salary})`
+      ).join('\n');
+      
+      return `🔍 Found ${data.length} employee(s):\n${results}`;
+    } catch (error) {
+      console.error('Error searching employees:', error);
+      return "❌ Failed to search employees. Please try again.";
+    }
+  };
+
+  const handleUpdateSalary = async (input: string): Promise<string> => {
+    // Parse: "Update salary for John Doe to £80000"
+    const match = input.match(/update salary for (.+?) to (.+)/i);
+    
+    if (!match) {
+      return "❌ Please use format: 'Update salary for [Name] to [New Salary]'";
+    }
+    
+    const [, name, newSalary] = match;
+    
+    try {
+      const { error } = await supabase
+        .from('employees')
+        .update({ salary: newSalary.trim() })
+        .ilike('name', name.trim());
+      
+      if (error) throw error;
+      
+      toast.success("Salary updated successfully!");
+      return `✅ Updated salary for ${name.trim()} to ${newSalary.trim()}`;
+    } catch (error) {
+      console.error('Error updating salary:', error);
+      return "❌ Failed to update salary. Please try again.";
+    }
+  };
+
+  const handleDeleteEmployee = async (input: string): Promise<string> => {
+    const name = input.replace(/(delete|remove)/i, '').replace(/employee/i, '').trim();
+    
+    if (!name) {
+      return "❌ Please specify the employee name to delete";
+    }
+    
+    try {
+      const { error } = await supabase
+        .from('employees')
+        .delete()
+        .ilike('name', name);
+      
+      if (error) throw error;
+      
+      toast.success("Employee deleted successfully!");
+      return `✅ Successfully deleted employee: ${name}`;
+    } catch (error) {
+      console.error('Error deleting employee:', error);
+      return "❌ Failed to delete employee. Please try again.";
+    }
+  };
+
+  const handleListEmployees = async (): Promise<string> => {
+    try {
+      const { data, error } = await supabase
+        .from('employees')
+        .select('*')
+        .order('name');
+      
+      if (error) throw error;
+      
+      if (!data || data.length === 0) {
+        return "❌ No employees found in the database";
+      }
+      
+      const employeeList = data.map(emp => 
+        `• ${emp.name} - ${emp.position} (${emp.salary}) - ${emp.projects} projects`
+      ).join('\n');
+      
+      return `👥 All Employees (${data.length}):\n${employeeList}`;
+    } catch (error) {
+      console.error('Error listing employees:', error);
+      return "❌ Failed to retrieve employees. Please try again.";
+    }
+  };
+
+  const handleSyncData = async (): Promise<string> => {
+    try {
+      toast.info("Syncing with Google Sheets...");
+      
+      const response = await supabase.functions.invoke('sync-google-sheets');
+      
+      if (response.error) {
+        throw response.error;
+      }
+      
+      toast.success("Data synced successfully!");
+      return `✅ Successfully synced data from Google Sheets!\n📊 Updated ${response.data?.employees || 0} employee records`;
+    } catch (error) {
+      console.error('Error syncing data:', error);
+      toast.error("Failed to sync data");
+      return "❌ Failed to sync with Google Sheets. Please try again.";
+    }
   };
 
   const quickActions = [
