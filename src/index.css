@@ -60,6 +60,16 @@
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     --transition-bounce: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
     
+    /* Chart Colors - Beautiful palette for analytics */
+    --chart-1: 45 93% 58%;  /* Primary Yellow */
+    --chart-2: 25 95% 53%;  /* Orange */
+    --chart-3: 142 71% 45%; /* Success Green */
+    --chart-4: 217 91% 60%; /* Blue */
+    --chart-5: 271 81% 56%; /* Purple */
+    --chart-6: 346 84% 61%; /* Pink */
+    --chart-7: 173 58% 39%; /* Teal */
+    --chart-8: 43 74% 66%;  /* Gold */
+    
     --radius: 0.75rem;
     
     /* Sidebar Colors */

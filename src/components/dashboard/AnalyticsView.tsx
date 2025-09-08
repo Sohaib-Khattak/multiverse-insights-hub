@@ -41,11 +41,20 @@ const mockEmployeeGrowthData = [
 ];
 
 const mockDepartmentData = [
-  { name: 'Engineering', value: 35, color: '#8884d8' },
-  { name: 'Design', value: 20, color: '#82ca9d' },
-  { name: 'Marketing', value: 15, color: '#ffc658' },
-  { name: 'Sales', value: 20, color: '#ff7300' },
-  { name: 'HR', value: 10, color: '#00ff00' }
+  { name: 'Engineering', value: 35 },
+  { name: 'Design', value: 20 },
+  { name: 'Marketing', value: 15 },
+  { name: 'Sales', value: 20 },
+  { name: 'HR', value: 10 }
+];
+
+const mockProjectStatusData = [
+  { month: 'Jan', completed: 8, active: 12, pending: 3 },
+  { month: 'Feb', completed: 12, active: 14, pending: 4 },
+  { month: 'Mar', completed: 10, active: 13, pending: 2 },
+  { month: 'Apr', completed: 15, active: 16, pending: 5 },
+  { month: 'May', completed: 13, active: 15, pending: 3 },
+  { month: 'Jun', completed: 18, active: 18, pending: 6 }
 ];
 
 const mockAnalyticsData: AnalyticsData = {
@@ -181,29 +190,33 @@ const AnalyticsView = () => {
       {/* Charts Row */}
       <div className="grid gap-6 md:grid-cols-2">
         {/* Revenue Trend Chart */}
-        <Card className="bg-gradient-card border-border shadow-card">
+        <Card className="bg-gradient-card border-border shadow-card hover:shadow-glow transition-all duration-300">
           <CardHeader>
-            <CardTitle className="text-lg font-semibold text-foreground">Revenue Trend</CardTitle>
+            <CardTitle className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-primary" />
+              Revenue Trend
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <ChartContainer
               config={{
-                revenue: { label: "Revenue", color: "hsl(var(--chart-1))" },
+                revenue: { label: "Revenue (£)", color: "hsl(var(--chart-1))" },
               }}
               className="h-[300px]"
             >
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={mockRevenueData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" />
-                  <YAxis stroke="hsl(var(--muted-foreground))" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+                  <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <Line 
                     type="monotone" 
                     dataKey="revenue" 
                     stroke="hsl(var(--chart-1))" 
-                    strokeWidth={2}
-                    dot={{ fill: 'hsl(var(--chart-1))' }}
+                    strokeWidth={3}
+                    dot={{ fill: 'hsl(var(--chart-1))', strokeWidth: 2, r: 4 }}
+                    activeDot={{ r: 6, fill: 'hsl(var(--chart-1))', stroke: 'hsl(var(--background))', strokeWidth: 2 }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -212,9 +225,12 @@ const AnalyticsView = () => {
         </Card>
 
         {/* Employee Growth Chart */}
-        <Card className="bg-gradient-card border-border shadow-card">
+        <Card className="bg-gradient-card border-border shadow-card hover:shadow-glow transition-all duration-300">
           <CardHeader>
-            <CardTitle className="text-lg font-semibold text-foreground">Employee Growth</CardTitle>
+            <CardTitle className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <Users className="h-5 w-5 text-secondary" />
+              Employee Growth
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <ChartContainer
@@ -225,16 +241,23 @@ const AnalyticsView = () => {
             >
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={mockEmployeeGrowthData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" />
-                  <YAxis stroke="hsl(var(--muted-foreground))" />
+                  <defs>
+                    <linearGradient id="employeeGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.8}/>
+                      <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0.1}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+                  <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <Area 
                     type="monotone" 
                     dataKey="employees" 
                     stroke="hsl(var(--chart-2))" 
-                    fill="hsl(var(--chart-2))"
-                    fillOpacity={0.3}
+                    strokeWidth={3}
+                    fill="url(#employeeGradient)"
+                    dot={{ fill: 'hsl(var(--chart-2))', strokeWidth: 2, r: 4 }}
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -242,6 +265,38 @@ const AnalyticsView = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Project Status Chart */}
+      <Card className="bg-gradient-card border-border shadow-card hover:shadow-glow transition-all duration-300">
+        <CardHeader>
+          <CardTitle className="text-lg font-semibold text-foreground flex items-center gap-2">
+            <Clock className="h-5 w-5 text-chart-3" />
+            Project Status Overview
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ChartContainer
+            config={{
+              completed: { label: "Completed", color: "hsl(var(--chart-3))" },
+              active: { label: "Active", color: "hsl(var(--chart-1))" },
+              pending: { label: "Pending", color: "hsl(var(--chart-4))" },
+            }}
+            className="h-[300px]"
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={mockProjectStatusData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+                <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Bar dataKey="completed" fill="hsl(var(--chart-3))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="active" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="pending" fill="hsl(var(--chart-4))" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartContainer>
+        </CardContent>
+      </Card>
 
       {/* Department Distribution and Breakdown */}
       <div className="grid gap-6 md:grid-cols-2">

@@ -126,25 +126,27 @@ const ChatInterface = () => {
     const searchTerm = input.replace(/(search|find)/i, '').replace(/employee/i, '').trim();
     
     try {
-      const { data, error } = await supabase
-        .from('employees')
-        .select('*')
-        .or(`name.ilike.%${searchTerm}%,position.ilike.%${searchTerm}%`);
+      // Send search request to webhook
+      const webhookUrl = "http://localhost:5678/webhook-test/goggle sheet";
       
-      if (error) throw error;
-      
-      if (!data || data.length === 0) {
-        return `❌ No employees found matching "${searchTerm}"`;
-      }
-      
-      const results = data.map(emp => 
-        `• ${emp.name} - ${emp.position} (${emp.salary})`
-      ).join('\n');
-      
-      return `🔍 Found ${data.length} employee(s):\n${results}`;
+      await fetch(webhookUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        mode: "no-cors",
+        body: JSON.stringify({
+          action: "search_employee",
+          data: { searchTerm },
+          timestamp: new Date().toISOString(),
+        }),
+      });
+
+      toast.success("Employee search request sent!");
+      return `🔍 Search request sent for "${searchTerm}". Please check your Google Sheets for results.`;
     } catch (error) {
       console.error('Error searching employees:', error);
-      return "❌ Failed to search employees. Please try again.";
+      return "❌ Failed to send search request. Please try again.";
     }
   };
 
@@ -159,18 +161,27 @@ const ChatInterface = () => {
     const [, name, newSalary] = match;
     
     try {
-      const { error } = await supabase
-        .from('employees')
-        .update({ salary: newSalary.trim() })
-        .ilike('name', name.trim());
+      // Send update request to webhook
+      const webhookUrl = "http://localhost:5678/webhook-test/goggle sheet";
       
-      if (error) throw error;
-      
-      toast.success("Salary updated successfully!");
-      return `✅ Updated salary for ${name.trim()} to ${newSalary.trim()}`;
+      await fetch(webhookUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        mode: "no-cors",
+        body: JSON.stringify({
+          action: "update_salary",
+          data: { name: name.trim(), salary: newSalary.trim() },
+          timestamp: new Date().toISOString(),
+        }),
+      });
+
+      toast.success("Salary update request sent!");
+      return `✅ Request sent to update salary for ${name.trim()} to ${newSalary.trim()}`;
     } catch (error) {
       console.error('Error updating salary:', error);
-      return "❌ Failed to update salary. Please try again.";
+      return "❌ Failed to send salary update request. Please try again.";
     }
   };
 
@@ -182,42 +193,52 @@ const ChatInterface = () => {
     }
     
     try {
-      const { error } = await supabase
-        .from('employees')
-        .delete()
-        .ilike('name', name);
+      // Send delete request to webhook
+      const webhookUrl = "http://localhost:5678/webhook-test/goggle sheet";
       
-      if (error) throw error;
-      
-      toast.success("Employee deleted successfully!");
-      return `✅ Successfully deleted employee: ${name}`;
+      await fetch(webhookUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        mode: "no-cors",
+        body: JSON.stringify({
+          action: "delete_employee",
+          data: { name: name.trim() },
+          timestamp: new Date().toISOString(),
+        }),
+      });
+
+      toast.success("Employee delete request sent!");
+      return `✅ Request sent to delete employee: ${name}`;
     } catch (error) {
       console.error('Error deleting employee:', error);
-      return "❌ Failed to delete employee. Please try again.";
+      return "❌ Failed to send delete request. Please try again.";
     }
   };
 
   const handleListEmployees = async (): Promise<string> => {
     try {
-      const { data, error } = await supabase
-        .from('employees')
-        .select('*')
-        .order('name');
+      // Send list request to webhook
+      const webhookUrl = "http://localhost:5678/webhook-test/goggle sheet";
       
-      if (error) throw error;
-      
-      if (!data || data.length === 0) {
-        return "❌ No employees found in the database";
-      }
-      
-      const employeeList = data.map(emp => 
-        `• ${emp.name} - ${emp.position} (${emp.salary}) - ${emp.projects} projects`
-      ).join('\n');
-      
-      return `👥 All Employees (${data.length}):\n${employeeList}`;
+      await fetch(webhookUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        mode: "no-cors",
+        body: JSON.stringify({
+          action: "list_employees",
+          timestamp: new Date().toISOString(),
+        }),
+      });
+
+      toast.success("Employee list request sent!");
+      return `👥 Request sent to retrieve all employees from Google Sheets. Please check your sheets for the complete list.`;
     } catch (error) {
       console.error('Error listing employees:', error);
-      return "❌ Failed to retrieve employees. Please try again.";
+      return "❌ Failed to send employee list request. Please try again.";
     }
   };
 
