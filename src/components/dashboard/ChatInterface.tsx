@@ -98,25 +98,27 @@ const ChatInterface = () => {
     const [name, position, salary] = parts;
     
     try {
-      const { error } = await supabase
-        .from('employees')
-        .insert([
-          {
-            name,
-            position,
-            salary,
-            projects: 0,
-            status: 'active'
-          }
-        ]);
+      // Send to webhook for Google Sheets update
+      const webhookUrl = "http://localhost:5678/webhook-test/goggle sheet";
       
-      if (error) throw error;
-      
-      toast.success("Employee added successfully!");
-      return `✅ Successfully added ${name} as ${position} with salary ${salary}`;
+      await fetch(webhookUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        mode: "no-cors",
+        body: JSON.stringify({
+          action: "add_employee",
+          data: { name, position, salary },
+          timestamp: new Date().toISOString(),
+        }),
+      });
+
+      toast.success("Employee add request sent!");
+      return `✅ Request sent to add ${name} as ${position} with salary ${salary} to Google Sheets`;
     } catch (error) {
       console.error('Error adding employee:', error);
-      return "❌ Failed to add employee. Please try again.";
+      return "❌ Failed to send add employee request. Please try again.";
     }
   };
 
@@ -223,14 +225,24 @@ const ChatInterface = () => {
     try {
       toast.info("Syncing with Google Sheets...");
       
-      const response = await supabase.functions.invoke('sync-google-sheets');
+      // Use webhook URL for Google Sheets integration
+      const webhookUrl = "http://localhost:5678/webhook-test/goggle sheet";
       
-      if (response.error) {
-        throw response.error;
-      }
-      
-      toast.success("Data synced successfully!");
-      return `✅ Successfully synced data from Google Sheets!\n📊 Updated ${response.data?.employees || 0} employee records`;
+      const response = await fetch(webhookUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        mode: "no-cors",
+        body: JSON.stringify({
+          action: "sync",
+          timestamp: new Date().toISOString(),
+          triggered_from: "chat_assistant",
+        }),
+      });
+
+      toast.success("Data sync request sent!");
+      return `✅ Sync request sent to Google Sheets!\n📊 Please check your webhook to confirm the sync was processed.`;
     } catch (error) {
       console.error('Error syncing data:', error);
       toast.error("Failed to sync data");

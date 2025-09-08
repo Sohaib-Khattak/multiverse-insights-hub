@@ -2,7 +2,9 @@ import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Star, StarHalf } from "lucide-react";
+import { Star, StarHalf, TrendingUp, Users, Clock } from "lucide-react";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 
 interface Review {
   id: string;
@@ -107,10 +109,30 @@ const ReviewsView = () => {
   const avgRating = mockReviews.reduce((sum, review) => sum + review.rating, 0) / mockReviews.length;
   const publishedReviews = mockReviews.filter(r => r.status === "published");
 
+  // Chart data
+  const ratingDistribution = [
+    { rating: "5 Stars", count: mockReviews.filter(r => r.rating === 5).length, fill: "hsl(var(--chart-1))" },
+    { rating: "4-4.9 Stars", count: mockReviews.filter(r => r.rating >= 4 && r.rating < 5).length, fill: "hsl(var(--chart-2))" },
+    { rating: "3-3.9 Stars", count: mockReviews.filter(r => r.rating >= 3 && r.rating < 4).length, fill: "hsl(var(--chart-3))" },
+    { rating: "1-2.9 Stars", count: mockReviews.filter(r => r.rating < 3).length, fill: "hsl(var(--chart-4))" },
+  ];
+
+  const monthlyReviews = [
+    { month: "Dec", reviews: 3 },
+    { month: "Jan", reviews: 5 },
+    { month: "Feb", reviews: 4 },
+    { month: "Mar", reviews: 6 },
+  ];
+
+  const chartConfig = {
+    reviews: { label: "Reviews", color: "hsl(var(--chart-1))" },
+    rating: { label: "Rating", color: "hsl(var(--chart-2))" },
+  };
+
   return (
     <div className="space-y-6">
       {/* Overview Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-4">
         <Card className="bg-gradient-card border-border shadow-card">
           <CardHeader className="text-center pb-2">
             <CardTitle className="text-2xl font-bold text-foreground">{avgRating.toFixed(1)}</CardTitle>
@@ -138,6 +160,68 @@ const ReviewsView = () => {
           </CardHeader>
           <CardContent className="text-center">
             <p className="text-sm text-muted-foreground">Published Reviews</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-card border-border shadow-card">
+          <CardHeader className="text-center pb-2">
+            <CardTitle className="text-2xl font-bold text-foreground">98%</CardTitle>
+          </CardHeader>
+          <CardContent className="text-center">
+            <div className="flex items-center justify-center gap-1 text-green-600">
+              <TrendingUp className="h-4 w-4" />
+              <p className="text-sm text-muted-foreground">Satisfaction Rate</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Charts Section */}
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card className="bg-gradient-card border-border shadow-card">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-foreground">Rating Distribution</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer config={chartConfig} className="h-[200px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={ratingDistribution}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={40}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="count"
+                  >
+                    {ratingDistribution.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.fill} />
+                    ))}
+                  </Pie>
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                </PieChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-card border-border shadow-card">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-foreground">Monthly Reviews</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer config={chartConfig} className="h-[200px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={monthlyReviews}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" />
+                  <YAxis stroke="hsl(var(--muted-foreground))" />
+                  <Bar dataKey="reviews" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartContainer>
           </CardContent>
         </Card>
       </div>
