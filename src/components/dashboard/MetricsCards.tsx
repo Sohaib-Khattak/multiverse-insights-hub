@@ -88,11 +88,23 @@ const MetricsCards = () => {
 
   const fetchMetrics = async () => {
     try {
-      const { data, error } = await supabase
-        .from('company_metrics')
+      // Try analytics table first, fallback to company_metrics
+      let { data, error } = await supabase
+        .from('analytics')
         .select('*')
-        .order('last_updated', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(1);
+      
+      if (error && error.code === 'PGRST116') {
+        // Table doesn't exist, try company_metrics
+        const result = await supabase
+          .from('company_metrics')
+          .select('*')
+          .order('last_updated', { ascending: false })
+          .limit(1);
+        data = result.data;
+        error = result.error;
+      }
       
       if (error) {
         console.error('Error fetching metrics:', error);
