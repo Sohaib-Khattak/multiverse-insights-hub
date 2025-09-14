@@ -84,13 +84,21 @@ const AnalyticsView = () => {
   const fetchAnalytics = async () => {
     try {
       setLoading(true);
-      // For now, use mock data until Supabase tables are properly set up
-      setTimeout(() => {
-        setAnalytics(mockAnalyticsData);
-        setLoading(false);
-      }, 500);
+      const { data, error } = await supabase
+        .from('analytics')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      let next = { ...mockAnalyticsData };
+      if (!error && data && data.metric_name === 'total_employees') {
+        next.totalEmployees = Number(data.metric_value) || mockAnalyticsData.totalEmployees;
+      }
+      setAnalytics(next);
     } catch (error) {
       console.error('Error fetching analytics:', error);
+    } finally {
       setLoading(false);
     }
   };

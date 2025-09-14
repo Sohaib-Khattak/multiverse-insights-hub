@@ -89,7 +89,7 @@ const mockProjects: Project[] = [
 ];
 
 const DataTable = ({ type }: DataTableProps) => {
-  const [employees, setEmployees] = useState<Employee[]>(mockEmployees);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [projects, setProjects] = useState<Project[]>(mockProjects);
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -97,13 +97,16 @@ const DataTable = ({ type }: DataTableProps) => {
   const fetchEmployees = async () => {
     try {
       setLoading(true);
-      // For now, use mock data until Supabase tables are properly set up
-      setTimeout(() => {
-        setEmployees(mockEmployees);
-        setLoading(false);
-      }, 500);
+      const { data, error } = await supabase
+        .from('employees')
+        .select('*')
+        .order('name');
+
+      if (error) throw error;
+      setEmployees(data || []);
     } catch (error) {
       console.error('Error fetching employees:', error);
+    } finally {
       setLoading(false);
     }
   };
@@ -132,6 +135,13 @@ const DataTable = ({ type }: DataTableProps) => {
     if (type === 'employees') {
       fetchEmployees();
     }
+  }, [type]);
+
+  useEffect(() => {
+    if (type !== 'employees') return;
+    const onUpdated = () => fetchEmployees();
+    window.addEventListener('data-updated', onUpdated as any);
+    return () => window.removeEventListener('data-updated', onUpdated as any);
   }, [type]);
 
   const getStatusBadge = (status: string) => {

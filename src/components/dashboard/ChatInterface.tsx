@@ -38,7 +38,6 @@ const ChatInterface = () => {
   
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -46,6 +45,12 @@ const ChatInterface = () => {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  const emitDataUpdated = (detail?: any) => {
+    try {
+      window.dispatchEvent(new CustomEvent('data-updated', { detail }));
+    } catch {}
+  };
 
   const handleSendMessage = async () => {
     if (!inputValue.trim() || isTyping) return;
@@ -92,9 +97,7 @@ const ChatInterface = () => {
       
       // Trigger dashboard refresh if data was modified
       if (response.metadata?.success && response.metadata?.action !== "search") {
-        setTimeout(() => {
-          window.location.reload();
-        }, 1000);
+        emitDataUpdated({ source: 'chat', action: response.metadata?.action, data: response.metadata?.data });
       }
       
     } catch (error) {
@@ -195,36 +198,29 @@ Type "help" for more examples!`,
     }
     
     try {
-      const webhookUrl = "http://localhost:5678/webhook-test/goggle sheet";
-      
-      const response = await fetch(webhookUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          action: "add_employee",
-          data: { 
-            name: name.trim(), 
-            position: position.trim(), 
+      const { data, error } = await supabase
+        .from('employees')
+        .insert([
+          {
+            name: name.trim(),
+            position: position.trim(),
             salary: salary.trim(),
-            active_projects: 0,
-            active_status: "Active"
-          },
-          timestamp: new Date().toISOString(),
-        }),
-      });
+            projects: 0,
+            status: 'active'
+          }
+        ])
+        .select()
+        .single();
 
-      if (response.ok) {
-        toast.success(`✅ Added ${name.trim()} successfully!`);
-        return {
-          content: `✅ **Employee Added Successfully!**\n\n**Name:** ${name.trim()}\n**Position:** ${position.trim()}\n**Salary:** ${salary.trim()}\n\n🔄 *Your dashboard will refresh shortly to show the new data.*`,
-          metadata: { action: "add_employee", success: true, data: { name: name.trim(), position: position.trim(), salary: salary.trim() } }
-        };
-      } else {
-        throw new Error('Webhook request failed');
-      }
-    } catch (error) {
+      if (error) throw error;
+
+      toast.success(`✅ Added ${name.trim()} successfully!`);
+      emitDataUpdated({ action: 'add_employee', data });
+      return {
+        content: `✅ **Employee Added Successfully!**\n\n**Name:** ${name.trim()}\n**Position:** ${position.trim()}\n**Salary:** ${salary.trim()}\n\n🔄 *Your dashboard has been updated.*`,
+        metadata: { action: "add_employee", success: true, data }
+      };
+    } catch (error: any) {
       console.error('Error adding employee:', error);
       toast.error("Failed to add employee");
       return {
@@ -312,30 +308,28 @@ Type "help" for more examples!`,
     }
     
     try {
-      const webhookUrl = "http://localhost:5678/webhook-test/goggle sheet";
-      
-      const response = await fetch(webhookUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          action: "update_salary",
-          data: { name: name, salary: newSalary },
-          timestamp: new Date().toISOString(),
-        }),
-      });
+      const { data, error } = await supabase
+        .from('employees')
+        .update({ salary: newSalary })
+        .ilike('name', name)
+        .select();
 
-      if (response.ok) {
-        toast.success(`✅ Updated ${name}'s salary!`);
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        toast.warning("No matching employee found");
         return {
-          content: `✅ **Salary Updated Successfully!**\n\n**Employee:** ${name}\n**New Salary:** ${newSalary}\n\n🔄 *Your dashboard will refresh shortly to show the updated data.*`,
-          metadata: { action: "update_salary", success: true, data: { name, newSalary } }
+          content: `ℹ️ **No employee found** matching "${name}".`,
+          metadata: { action: "update_salary", success: false }
         };
-      } else {
-        throw new Error('Webhook request failed');
       }
-    } catch (error) {
+
+      toast.success(`✅ Updated ${name}'s salary!`);
+      emitDataUpdated({ action: 'update_salary', data });
+      return {
+        content: `✅ **Salary Updated Successfully!**\n\n**Employee:** ${name}\n**New Salary:** ${newSalary}\n\n🔄 *Your dashboard has been updated.*`,
+        metadata: { action: "update_salary", success: true, data }
+      };
+    } catch (error: any) {
       console.error('Error updating salary:', error);
       toast.error("Failed to update salary");
       return {
@@ -359,30 +353,28 @@ Type "help" for more examples!`,
     }
     
     try {
-      const webhookUrl = "http://localhost:5678/webhook-test/goggle sheet";
-      
-      const response = await fetch(webhookUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          action: "delete_employee",
-          data: { name: name },
-          timestamp: new Date().toISOString(),
-        }),
-      });
+      const { data, error } = await supabase
+        .from('employees')
+        .delete()
+        .ilike('name', name)
+        .select();
 
-      if (response.ok) {
-        toast.success(`✅ Deleted ${name} successfully!`);
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        toast.warning("No matching employee found");
         return {
-          content: `✅ **Employee Deleted Successfully!**\n\n**Removed:** ${name}\n\n🔄 *Your dashboard will refresh shortly to reflect this change.*`,
-          metadata: { action: "delete_employee", success: true, data: { name } }
+          content: `ℹ️ **No employee found** matching "${name}".`,
+          metadata: { action: "delete_employee", success: false }
         };
-      } else {
-        throw new Error('Webhook request failed');
       }
-    } catch (error) {
+
+      toast.success(`✅ Deleted ${name} successfully!`);
+      emitDataUpdated({ action: 'delete_employee', data });
+      return {
+        content: `✅ **Employee Deleted Successfully!**\n\n**Removed:** ${name}\n\n🔄 *Your dashboard has been updated.*`,
+        metadata: { action: "delete_employee", success: true, data }
+      };
+    } catch (error: any) {
       console.error('Error deleting employee:', error);
       toast.error("Failed to delete employee");
       return {
