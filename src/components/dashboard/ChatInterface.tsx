@@ -130,7 +130,7 @@ const ChatInterface = () => {
     } else if (command.includes("list") || command.includes("show all") || command.includes("display all")) {
       return await handleListEmployees();
     } else if (command.includes("sync") || command.includes("refresh") || command.includes("update data")) {
-      return await handleSyncData();
+      return await handleSyncData(input);
     } else if (command.includes("help") || command.includes("what can you do")) {
       return {
         content: `🤖 **I'm your intelligent data assistant!** Here's what I can help you with:
@@ -426,7 +426,7 @@ Type "help" for more examples!`,
     }
   };
 
-  const handleSyncData = async (): Promise<{content: string, metadata: any}> => {
+  const handleSyncData = async (input: string): Promise<{content: string, metadata: any}> => {
     try {
       toast.info("🔄 Syncing with Google Sheets...");
       
@@ -444,16 +444,28 @@ Type "help" for more examples!`,
         throw error;
       }
       
+      console.log('Sync successful:', data);
       toast.success("✅ Data synced successfully!");
+      
+      // Emit data update event to refresh components
+      emitDataUpdated({ action: 'sync_data', data });
+      
+      // Force refresh dashboard after sync
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('data-updated', { 
+          detail: { action: 'full_refresh', source: 'google_sheets_sync' } 
+        }));
+      }, 1000);
+      
       return {
-        content: `✅ **Google Sheets Sync Complete!**\n\n📊 **Synced Data:**\n• Employees: ${data?.employees || 0}\n• Company Metrics: Updated\n\n🔄 *Your dashboard will refresh shortly with the latest data.*`,
+        content: `✅ **Google Sheets Sync Complete!**\n\n📊 **Synced Data:**\n• **Employees:** ${data?.employees || 0} records\n• **Active Projects:** ${data?.metrics?.activeProjects || 'N/A'}\n• **Completed Projects:** ${data?.metrics?.completedProjects || 'N/A'}\n• **Monthly Revenue:** ${data?.metrics?.monthlyRevenue || 'N/A'}\n\n🔄 *Dashboard refreshed with latest data.*`,
         metadata: { action: "sync", success: true, data: data }
       };
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error syncing data:', error);
-      toast.error("❌ Sync failed");
+      toast.error(`❌ Sync failed: ${error.message || 'Unknown error'}`);
       return {
-        content: "❌ **Sync Failed**\n\nCouldn't connect to Google Sheets. Please check:\n• Your internet connection\n• Google Sheets permissions\n• Webhook configuration",
+        content: `❌ **Google Sheets Sync Failed**\n\n**Error:** ${error.message || 'Connection failed'}\n\n**Troubleshooting:**\n• Check Google Sheet accessibility (Sheet ID: 191QS-hrxHQR6RJY5KBsnifDgfnCVMTraP-OSwD8bZ2E)\n• Verify proper column headers in your sheet\n• Ensure Supabase Edge Function is deployed\n\n💡 **Try:** "sync data" to retry or check your Google Sheet permissions.`,
         metadata: { action: "sync", success: false, error: error.message }
       };
     }
