@@ -1,8 +1,54 @@
-import { Search, Bell, Upload, User } from "lucide-react";
+import { Search, Bell, Upload, User, LogOut, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useState } from "react";
 
 const DashboardHeader = () => {
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleLogout = async () => {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        toast.error(`Logout failed: ${error.message}`);
+      } else {
+        toast.success("Logged out successfully");
+      }
+    } catch (error: any) {
+      toast.error(`Logout error: ${error.message}`);
+    }
+  };
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      // Emit a global refresh event
+      window.dispatchEvent(new CustomEvent('dashboard-refresh', { 
+        detail: { action: 'manual_refresh', timestamp: Date.now() } 
+      }));
+      
+      // Also emit the data-updated event for backward compatibility
+      window.dispatchEvent(new CustomEvent('data-updated', { 
+        detail: { action: 'full_refresh', source: 'manual_refresh' } 
+      }));
+      
+      toast.success("Dashboard refreshed!");
+    } catch (error: any) {
+      toast.error(`Refresh failed: ${error.message}`);
+    } finally {
+      setTimeout(() => setRefreshing(false), 1000); // Show spinner for at least 1 second
+    }
+  };
+
   return (
     <header className="border-b border-border bg-card shadow-card">
       <div className="flex h-16 items-center justify-between px-6">
@@ -28,6 +74,17 @@ const DashboardHeader = () => {
 
         {/* Header Actions */}
         <div className="flex items-center space-x-2">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="gap-2"
+            onClick={handleRefresh}
+            disabled={refreshing}
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
+          
           <Button variant="outline" size="sm" className="gap-2">
             <Upload className="h-4 w-4" />
             Upload Excel
@@ -38,9 +95,24 @@ const DashboardHeader = () => {
             <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-secondary border border-card"></span>
           </Button>
           
-          <Button variant="ghost" size="sm">
-            <User className="h-4 w-4" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm">
+                <User className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem>
+                <User className="mr-2 h-4 w-4" />
+                Profile
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout}>
+                <LogOut className="mr-2 h-4 w-4" />
+                Logout
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </header>

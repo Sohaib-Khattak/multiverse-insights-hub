@@ -2,14 +2,10 @@ import React, { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { TrendingUp, TrendingDown, Users, DollarSign, Clock, Star } from "lucide-react";
-import { createClient } from '@supabase/supabase-js';
+import { supabase } from "@/integrations/supabase/client";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line, AreaChart, Area } from "recharts";
-
-const supabase = createClient(
-  'https://gpljcollaoxzlkefitxd.supabase.co',
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwbGpjb2xsYW94emxrZWZpdHhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcwOTU4NDIsImV4cCI6MjA3MjY3MTg0Mn0.SdCEZSb47rSq04IgDbraYreIcAUeyE2991MCKQeg-bs'
-);
+import { toast } from "sonner";
 
 interface AnalyticsData {
   totalEmployees: number;
@@ -84,17 +80,50 @@ const AnalyticsView = () => {
   const fetchAnalytics = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('analytics')
+      
+      // Fetch company metrics
+      const { data: metricsData, error: metricsError } = await supabase
+        .from('company_metrics')
         .select('*')
         .order('created_at', { ascending: false })
         .limit(1)
         .single();
 
+      // Fetch employees for additional calculations
+      const { data: employeesData, error: employeesError } = await supabase
+        .from('employees')
+        .select('*');
+
       let next = { ...mockAnalyticsData };
-      if (!error && data && data.metric_name === 'total_employees') {
-        next.totalEmployees = Number(data.metric_value) || mockAnalyticsData.totalEmployees;
+      
+      if (!metricsError && metricsData) {
+        next.totalEmployees = metricsData.total_employees || 0;
+        next.activeProjects = metricsData.active_projects || 0;
+        next.completedProjects = metricsData.completed_projects || 0;
+        next.totalRevenue = metricsData.monthly_revenue || '£0K';
       }
+      
+      if (!employeesError && employeesData) {
+        // Calculate average salary from employees
+        const salaries = employeesData
+          .map(emp => parseInt(emp.salary.replace(/[£,K]/g, '')) * (emp.salary.includes('K') ? 1000 : 1))
+          .filter(s => !isNaN(s));
+        next.avgSalary = salaries.length > 0 ? Math.round(salaries.reduce((a, b) => a + b, 0) / salaries.length) : 0;
+        
+        // Update total employees from actual data
+        next.totalEmployees = employeesData.length;
+        
+        // Get top performers
+        next.topPerformers = employeesData
+          .sort((a, b) => b.projects - a.projects)
+          .slice(0, 3)
+          .map(emp => ({
+            name: emp.name,
+            projects: emp.projects,
+            position: emp.position
+          }));
+      }
+      
       setAnalytics(next);
     } catch (error) {
       console.error('Error fetching analytics:', error);
@@ -105,6 +134,25 @@ const AnalyticsView = () => {
 
   useEffect(() => {
     fetchAnalytics();
+    
+    // Listen for refresh events
+    const onRefresh = () => {
+      console.log('AnalyticsView: Refreshing analytics due to manual refresh');
+      fetchAnalytics();
+    };
+    
+    const onDataUpdate = () => {
+      console.log('AnalyticsView: Refreshing analytics due to data update');
+      fetchAnalytics();
+    };
+    
+    window.addEventListener('dashboard-refresh', onRefresh as any);
+    window.addEventListener('data-updated', onDataUpdate as any);
+    
+    return () => {
+      window.removeEventListener('dashboard-refresh', onRefresh as any);
+      window.removeEventListener('data-updated', onDataUpdate as any);
+    };
   }, []);
 
   if (loading) {

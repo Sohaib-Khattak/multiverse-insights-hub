@@ -9,12 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(
-  'https://gpljcollaoxzlkefitxd.supabase.co',
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwbGpjb2xsYW94emxrZWZpdHhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcwOTU4NDIsImV4cCI6MjA3MjY3MTg0Mn0.SdCEZSb47rSq04IgDbraYreIcAUeyE2991MCKQeg-bs'
-);
+import { supabase } from "@/integrations/supabase/client";
 
 interface Employee {
   id: string;
@@ -22,7 +17,7 @@ interface Employee {
   position: string;
   salary: string;
   projects: number;
-  status: "active" | "inactive" | "on-leave";
+  status: string; // Changed from union type to string to match database
 }
 
 interface Project {
@@ -139,9 +134,24 @@ const DataTable = ({ type }: DataTableProps) => {
 
   useEffect(() => {
     if (type !== 'employees') return;
-    const onUpdated = () => fetchEmployees();
+    
+    const onUpdated = () => {
+      console.log('DataTable: Refreshing employees due to data update');
+      fetchEmployees();
+    };
+    
+    const onRefresh = () => {
+      console.log('DataTable: Refreshing employees due to manual refresh');
+      fetchEmployees();
+    };
+    
     window.addEventListener('data-updated', onUpdated as any);
-    return () => window.removeEventListener('data-updated', onUpdated as any);
+    window.addEventListener('dashboard-refresh', onRefresh as any);
+    
+    return () => {
+      window.removeEventListener('data-updated', onUpdated as any);
+      window.removeEventListener('dashboard-refresh', onRefresh as any);
+    };
   }, [type]);
 
   const getStatusBadge = (status: string) => {

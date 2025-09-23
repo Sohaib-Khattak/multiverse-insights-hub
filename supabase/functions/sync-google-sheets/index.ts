@@ -25,13 +25,13 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    // Your Google Sheet ID from the URL
-    const SHEET_ID = '191QS-hrxHQR6RJY5KBsnifDgfnCVMTraP-OSwD8bZ2E'
+    // User's Google Sheet ID from the URL
+    const SHEET_ID = '13NtfvTbaoo2h8VYTFvVdE_a82M1jLwbVyoiUVP1qX70'
     const SHEET_NAME = 'Sheet1' // Adjust if your sheet has a different name
     
     // Make the sheet public or use Google Sheets API with authentication
-    // For now, we'll use a public CSV export URL
-    const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=1648566462`
+    // For now, we'll use a public CSV export URL (gid=0 for first sheet)
+    const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=0`
     
     console.log('Fetching data from Google Sheets...')
     const response = await fetch(csvUrl)
