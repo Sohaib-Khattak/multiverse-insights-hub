@@ -124,8 +124,10 @@ const ChatInterface = () => {
       return await handleDeleteEmployee(input);
     } else if (command.includes("list") || command.includes("show all") || command.includes("display all")) {
       return await handleListEmployees();
-    } else if (command.includes("sync") || command.includes("refresh") || command.includes("update data")) {
-      return await handleSyncData(input);
+        } else if (command.includes("sync") || command.includes("refresh") || command.includes("update data")) {
+          return await handleSyncData(input);
+        } else if (command.includes("webhook") && command.includes("notify")) {
+          return await handleWebhookNotification(input);
     } else if (command.includes("help") || command.includes("what can you do")) {
       return {
         content: `🤖 **I'm your intelligent data assistant!** Here's what I can help you with:
@@ -460,8 +462,63 @@ Type "help" for more examples!`,
       console.error('Error syncing data:', error);
       toast.error(`❌ Sync failed: ${error.message || 'Unknown error'}`);
       return {
-        content: `❌ **Google Sheets Sync Failed**\n\n**Error:** ${error.message || 'Connection failed'}\n\n**Troubleshooting:**\n• Check Google Sheet accessibility (Sheet ID: 191QS-hrxHQR6RJY5KBsnifDgfnCVMTraP-OSwD8bZ2E)\n• Verify proper column headers in your sheet\n• Ensure Supabase Edge Function is deployed\n\n💡 **Try:** "sync data" to retry or check your Google Sheet permissions.`,
+        content: `❌ **Google Sheets Sync Failed**\n\n**Error:** ${error.message || 'Connection failed'}\n\n**Troubleshooting:**\n• Check Google Sheet accessibility (Sheet ID: 13NtfvTbaoo2h8VYTFvVdE_a82M1jLwbVyoiUVP1qX70)\n• Verify proper column headers in your sheet\n• Ensure Supabase Edge Function is deployed\n\n💡 **Try:** "sync data" to retry or check your Google Sheet permissions.`,
         metadata: { action: "sync", success: false, error: error.message }
+      };
+    }
+  };
+
+  const handleWebhookNotification = async (input: string): Promise<{content: string, metadata: any}> => {
+    try {
+      // Extract webhook URL from input or use default
+      const webhookUrl = input.includes('localhost:5678') 
+        ? 'http://localhost:5678/webhook-test/goggle sheet' 
+        : null;
+      
+      if (!webhookUrl) {
+        return {
+          content: "❌ **Webhook URL Required**\n\nPlease provide a webhook URL. Example:\n`webhook notify http://localhost:5678/webhook-test/goggle sheet`",
+          metadata: { action: "webhook", success: false, error: "No webhook URL provided" }
+        };
+      }
+
+      toast.info("🔗 Sending notification to webhook...");
+
+      // Get current dashboard data
+      const { data: employees } = await supabase.from('employees').select('*');
+      const { data: metrics } = await supabase.from('company_metrics').select('*').limit(1).single();
+
+      // Send to webhook
+      const { data, error } = await supabase.functions.invoke('webhook-integration', {
+        body: {
+          action: 'send_to_webhook',
+          webhookUrl: webhookUrl,
+          data: {
+            employees: employees || [],
+            metrics: metrics || {},
+            timestamp: new Date().toISOString(),
+            source: 'dashboard_notification'
+          }
+        }
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      toast.success("✅ Webhook notified successfully!");
+
+      return {
+        content: `✅ **Webhook Notification Sent!**\n\n🔗 **Webhook URL:** ${webhookUrl}\n📊 **Data Sent:**\n• **Employees:** ${employees?.length || 0} records\n• **Metrics:** Company dashboard data\n• **Timestamp:** ${new Date().toLocaleString()}\n\n✨ *Your external system has been notified of the current dashboard data.*`,
+        metadata: { action: "webhook", success: true, webhookUrl, data }
+      };
+
+    } catch (error: any) {
+      console.error('Error sending webhook notification:', error);
+      toast.error(`❌ Webhook notification failed: ${error.message}`);
+      return {
+        content: `❌ **Webhook Notification Failed**\n\n**Error:** ${error.message || 'Connection failed'}\n\n**Troubleshooting:**\n• Check webhook URL is accessible\n• Verify webhook endpoint accepts POST requests\n• Ensure webhook service is running\n\n💡 **Try:** "webhook notify [your-webhook-url]" to retry.`,
+        metadata: { action: "webhook", success: false, error: error.message }
       };
     }
   };
