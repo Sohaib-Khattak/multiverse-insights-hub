@@ -87,7 +87,7 @@ const AnalyticsView = () => {
         .select('*')
         .order('created_at', { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
 
       // Fetch employees for additional calculations
       const { data: employeesData, error: employeesError } = await supabase

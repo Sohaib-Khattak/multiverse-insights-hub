@@ -1,1 +1,7 @@
 project_id = "syzcoeppoexozlmbfthf"
+
+[functions.sync-google-sheets]
+verify_jwt = false
+
+[functions.webhook-integration]
+verify_jwt = false

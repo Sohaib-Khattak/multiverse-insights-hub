@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -35,9 +35,10 @@ serve(async (req) => {
     }
 
   } catch (error) {
-    console.error('Webhook integration error:', error)
+    const err = error as any;
+    console.error('Webhook integration error:', err)
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: err?.message || 'Unknown error' }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500,
@@ -80,8 +81,9 @@ async function sendToWebhook(webhookUrl: string, data: any) {
       },
     )
   } catch (error) {
-    console.error('Error sending to webhook:', error)
-    throw new Error(`Failed to send to webhook: ${error.message}`)
+    const err = error as any;
+    console.error('Error sending to webhook:', err)
+    throw new Error(`Failed to send to webhook: ${err?.message || 'Unknown error'}`)
   }
 }
 
