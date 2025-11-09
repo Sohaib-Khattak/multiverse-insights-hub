@@ -470,19 +470,35 @@ Type "help" for more examples!`,
 
   const handleWebhookNotification = async (input: string): Promise<{content: string, metadata: any}> => {
     try {
-      // Extract webhook URL from input or use default
-      const webhookUrl = input.includes('localhost:5678') 
-        ? 'http://localhost:5678/webhook-test/goggle sheet' 
-        : null;
+      // Extract webhook URL from user input
+      const urlMatch = input.match(/https?:\/\/\S+/);
+      let rawUrl = urlMatch ? urlMatch[0].trim() : "";
+      // Encode spaces and sanitize
+      if (rawUrl) rawUrl = encodeURI(rawUrl);
+
+      // Validate URL
+      let webhookUrl: string | null = null;
+      try {
+        if (rawUrl) {
+          const u = new URL(rawUrl);
+          webhookUrl = u.toString();
+        }
+      } catch {
+        webhookUrl = null;
+      }
       
       if (!webhookUrl) {
         return {
-          content: "❌ **Webhook URL Required**\n\nPlease provide a webhook URL. Example:\n`webhook notify http://localhost:5678/webhook-test/goggle sheet`",
-          metadata: { action: "webhook", success: false, error: "No webhook URL provided" }
+          content: "❌ **Webhook URL Required**\n\nPlease provide a valid, publicly accessible URL. Example (using ngrok):\n`webhook notify https://<your-subdomain>.ngrok.io/webhook-test/google-sheet`",
+          metadata: { action: "webhook", success: false, error: "No valid webhook URL provided" }
         };
       }
 
-      toast.info("🔗 Sending notification to webhook...");
+      const isLocal = /localhost|127\.0\.0\.1/.test(webhookUrl);
+      if (isLocal) {
+        // Inform user that Cloud functions can't reach localhost
+        toast.warning("Localhost webhook not reachable by backend. Use a public URL (e.g., ngrok).");
+      }
 
       // Get current dashboard data
       const { data: employees } = await supabase.from('employees').select('*');
