@@ -48,18 +48,47 @@ serve(async (req) => {
 })
 
 async function sendToWebhook(webhookUrl: string, data: any) {
-  console.log('Sending data to webhook:', webhookUrl)
-  
+  // Basic validation and sanitization
+  const rawUrl = (webhookUrl || '').trim()
   try {
-    const response = await fetch(webhookUrl, {
+    if (!rawUrl) {
+      return new Response(
+        JSON.stringify({ error: 'Webhook URL is required' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+      )
+    }
+
+    // Encode spaces and other unsafe chars but keep protocol/host
+    const safeUrl = encodeURI(rawUrl)
+
+    // Validate URL structure
+    const parsed = new URL(safeUrl)
+    if (!/^https?:$/.test(parsed.protocol)) {
+      return new Response(
+        JSON.stringify({ error: 'Webhook URL must start with http or https' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+      )
+    }
+
+    // Edge functions cannot reach localhost/127.0.0.1
+    if (['localhost', '127.0.0.1'].includes(parsed.hostname)) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Localhost URLs are not reachable from the cloud. Use a public URL (e.g., ngrok, Zapier, n8n Cloud).'
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+      )
+    }
+
+    console.log('Sending data to webhook (sanitized):', parsed.toString())
+
+    const response = await fetch(parsed.toString(), {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         timestamp: new Date().toISOString(),
         source: 'multiverse-dashboard',
-        data: data
+        data
       })
     })
 
@@ -68,22 +97,22 @@ async function sendToWebhook(webhookUrl: string, data: any) {
 
     return new Response(
       JSON.stringify({ 
-        success: true, 
+        success: true,
         message: 'Data sent to webhook successfully',
-        webhookResponse: {
-          status: response.status,
-          body: responseText
-        }
+        webhookResponse: { status: response.status, body: responseText }
       }),
-      {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200,
-      },
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
     )
   } catch (error) {
-    const err = error as any;
+    const err = error as any
     console.error('Error sending to webhook:', err)
-    throw new Error(`Failed to send to webhook: ${err?.message || 'Unknown error'}`)
+    // Return a 502 (bad gateway) instead of throwing 500 to give a clearer message
+    return new Response(
+      JSON.stringify({ 
+        error: `Failed to send to webhook: ${err?.message || 'Unknown error'}`
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 502 }
+    )
   }
 }
 

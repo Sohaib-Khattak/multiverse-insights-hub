@@ -63,9 +63,28 @@ const SettingsView = () => {
         return;
       }
 
+      // Validate webhook URL if provided
+      const raw = webhookUrl.trim();
+      if (raw) {
+        try {
+          const u = new URL(encodeURI(raw));
+          if (!/^https?:$/.test(u.protocol)) {
+            toast.error("Webhook must start with http or https");
+            return;
+          }
+          if (["localhost", "127.0.0.1"].includes(u.hostname)) {
+            toast.error("Localhost URLs are unreachable. Use a public URL (e.g., ngrok/Zapier/n8n Cloud)");
+            return;
+          }
+        } catch {
+          toast.error("Invalid webhook URL format");
+          return;
+        }
+      }
+
       const settings = {
         user_id: user.id,
-        webhook_url: webhookUrl.trim() || null,
+        webhook_url: raw || null,
         google_sheet_id: googleSheetId.trim(),
         auto_sync_enabled: autoSyncEnabled,
       };
@@ -98,8 +117,25 @@ const SettingsView = () => {
   };
 
   const testWebhook = async () => {
-    if (!webhookUrl.trim()) {
+    const raw = webhookUrl.trim();
+    if (!raw) {
       toast.error("Please enter a webhook URL first");
+      return;
+    }
+
+    // Basic client-side validation to prevent common issues
+    try {
+      const u = new URL(encodeURI(raw));
+      if (!/^https?:$/.test(u.protocol)) {
+        toast.error("Webhook must start with http or https");
+        return;
+      }
+      if (["localhost", "127.0.0.1"].includes(u.hostname)) {
+        toast.error("Localhost URLs are unreachable. Use a public URL (e.g., ngrok/Zapier/n8n Cloud)");
+        return;
+      }
+    } catch {
+      toast.error("Invalid webhook URL format");
       return;
     }
 
@@ -108,7 +144,7 @@ const SettingsView = () => {
       const { data, error } = await supabase.functions.invoke('webhook-integration', {
         body: {
           action: 'send_to_webhook',
-          webhookUrl: webhookUrl.trim(),
+          webhookUrl: encodeURI(raw),
           data: {
             test: true,
             message: "This is a test notification from your dashboard",
