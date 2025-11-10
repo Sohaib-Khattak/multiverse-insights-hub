@@ -2,12 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Users, Briefcase, CheckCircle, Clock, DollarSign, Star } from "lucide-react";
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(
-  'https://gpljcollaoxzlkefitxd.supabase.co',
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwbGpjb2xsYW94emxrZWZpdHhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcwOTU4NDIsImV4cCI6MjA3MjY3MTg0Mn0.SdCEZSb47rSq04IgDbraYreIcAUeyE2991MCKQeg-bs'
-);
+import { supabase } from "@/integrations/supabase/client";
 
 interface MetricCardProps {
   title: string;
@@ -88,70 +83,58 @@ const MetricsCards = () => {
 
   const fetchMetrics = async () => {
     try {
-      // Try analytics table first, fallback to company_metrics
-      let { data, error } = await supabase
-        .from('analytics')
+      const { data, error } = await supabase
+        .from('company_metrics')
         .select('*')
-        .order('created_at', { ascending: false })
-        .limit(1);
-      
-      if (error && error.code === 'PGRST116') {
-        // Table doesn't exist, try company_metrics
-        const result = await supabase
-          .from('company_metrics')
-          .select('*')
-          .order('last_updated', { ascending: false })
-          .limit(1);
-        data = result.data;
-        error = result.error;
-      }
+        .order('last_updated', { ascending: false })
+        .limit(1)
+        .maybeSingle();
       
       if (error) {
         console.error('Error fetching metrics:', error);
         return;
       }
       
-      if (data && data.length > 0) {
-        const companyData = data[0];
+      if (data) {
         setMetrics([
           {
             title: "Total Employees",
-            value: companyData.total_employees?.toString() || "0",
+            value: data.total_employees?.toString() || "0",
             change: "Active workforce",
             changeType: "positive" as const,
             icon: Users,
           },
           {
             title: "Active Projects",
-            value: companyData.active_projects?.toString() || "0",
+            value: data.active_projects?.toString() || "0",
             change: "Currently running",
             changeType: "positive" as const,
             icon: Briefcase,
           },
           {
             title: "Completed Projects",
-            value: companyData.completed_projects?.toString() || "0",
+            value: data.completed_projects?.toString() || "0",
             change: "Successfully delivered",
             changeType: "positive" as const,
             icon: CheckCircle,
           },
           {
             title: "Pending Reviews",
-            value: companyData.pending_reviews?.toString() || "0",
+            value: data.pending_reviews?.toString() || "0",
             change: "Awaiting feedback",
             changeType: "neutral" as const,
             icon: Clock,
           },
           {
             title: "Monthly Revenue",
-            value: companyData.monthly_revenue || "£0K",
+            value: data.monthly_revenue || "£0K",
             change: "Average per month",
             changeType: "positive" as const,
             icon: DollarSign,
           },
           {
             title: "Client Rating",
-            value: companyData.client_rating?.toFixed(1) || "0.0",
+            value: data.client_rating?.toFixed(1) || "0.0",
             change: "Overall satisfaction",
             changeType: "positive" as const,
             icon: Star,
