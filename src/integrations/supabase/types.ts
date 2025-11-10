@@ -110,6 +110,36 @@ export type Database = {
         }
         Relationships: []
       }
+      settings: {
+        Row: {
+          auto_sync_enabled: boolean | null
+          created_at: string
+          google_sheet_id: string | null
+          id: string
+          updated_at: string
+          user_id: string
+          webhook_url: string | null
+        }
+        Insert: {
+          auto_sync_enabled?: boolean | null
+          created_at?: string
+          google_sheet_id?: string | null
+          id?: string
+          updated_at?: string
+          user_id: string
+          webhook_url?: string | null
+        }
+        Update: {
+          auto_sync_enabled?: boolean | null
+          created_at?: string
+          google_sheet_id?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+          webhook_url?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

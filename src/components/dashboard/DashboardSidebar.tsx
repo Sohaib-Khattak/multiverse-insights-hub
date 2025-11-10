@@ -30,6 +30,7 @@ const sidebarItems: SidebarItem[] = [
   { icon: FileSpreadsheet, label: "Data Management", id: "data" },
   { icon: BarChart3, label: "Analytics", id: "analytics" },
   { icon: MessageSquare, label: "Chat Assistant", id: "chat", badge: 2 },
+  { icon: Settings, label: "Settings", id: "settings" },
 ];
 
 interface DashboardSidebarProps {
@@ -98,20 +99,6 @@ const DashboardSidebar = ({ activeTab, onTabChange }: DashboardSidebarProps) => 
             );
           })}
         </nav>
-
-        {/* Sidebar Footer */}
-        <div className="border-t border-sidebar-border p-2">
-          <Button
-            variant="ghost"
-            className={cn(
-              "w-full justify-start gap-3 h-11 px-3 text-sidebar-foreground hover:bg-sidebar-accent",
-              isCollapsed && "justify-center px-0"
-            )}
-          >
-            <Settings className="h-5 w-5 shrink-0" />
-            {!isCollapsed && <span>Settings</span>}
-          </Button>
-        </div>
       </div>
     </aside>
   );

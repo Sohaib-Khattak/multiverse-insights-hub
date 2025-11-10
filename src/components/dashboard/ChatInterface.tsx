@@ -47,6 +47,36 @@ const ChatInterface = () => {
     } catch {}
   };
 
+  const sendWebhookNotification = async (action: string, data: any) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: settings } = await supabase
+        .from('settings')
+        .select('webhook_url')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (!settings?.webhook_url) return;
+
+      await supabase.functions.invoke('webhook-integration', {
+        body: {
+          action: 'send_to_webhook',
+          webhookUrl: settings.webhook_url,
+          data: {
+            action,
+            data,
+            timestamp: new Date().toISOString(),
+            source: 'dashboard_auto_notification'
+          }
+        }
+      });
+    } catch (error) {
+      console.error('Webhook notification error:', error);
+    }
+  };
+
   const handleSendMessage = async () => {
     if (!inputValue.trim() || isTyping) return;
 
@@ -213,8 +243,12 @@ Type "help" for more examples!`,
 
       toast.success(`✅ Added ${name.trim()} successfully!`);
       emitDataUpdated({ action: 'add_employee', data });
+      
+      // Automatically send webhook notification
+      sendWebhookNotification('employee_added', data);
+      
       return {
-        content: `✅ **Employee Added Successfully!**\n\n**Name:** ${name.trim()}\n**Position:** ${position.trim()}\n**Salary:** ${salary.trim()}\n\n🔄 *Your dashboard has been updated.*`,
+        content: `✅ **Employee Added Successfully!**\n\n**Name:** ${name.trim()}\n**Position:** ${position.trim()}\n**Salary:** ${salary.trim()}\n\n🔄 *Dashboard updated and webhook notified.*`,
         metadata: { action: "add_employee", success: true, data }
       };
     } catch (error: any) {
@@ -322,8 +356,12 @@ Type "help" for more examples!`,
 
       toast.success(`✅ Updated ${name}'s salary!`);
       emitDataUpdated({ action: 'update_salary', data });
+      
+      // Automatically send webhook notification
+      sendWebhookNotification('employee_updated', data);
+      
       return {
-        content: `✅ **Salary Updated Successfully!**\n\n**Employee:** ${name}\n**New Salary:** ${newSalary}\n\n🔄 *Your dashboard has been updated.*`,
+        content: `✅ **Salary Updated Successfully!**\n\n**Employee:** ${name}\n**New Salary:** ${newSalary}\n\n🔄 *Dashboard updated and webhook notified.*`,
         metadata: { action: "update_salary", success: true, data }
       };
     } catch (error: any) {
@@ -367,8 +405,12 @@ Type "help" for more examples!`,
 
       toast.success(`✅ Deleted ${name} successfully!`);
       emitDataUpdated({ action: 'delete_employee', data });
+      
+      // Automatically send webhook notification
+      sendWebhookNotification('employee_deleted', { name, deleted_count: data.length });
+      
       return {
-        content: `✅ **Employee Deleted Successfully!**\n\n**Removed:** ${name}\n\n🔄 *Your dashboard has been updated.*`,
+        content: `✅ **Employee Deleted Successfully!**\n\n**Removed:** ${name}\n\n🔄 *Dashboard updated and webhook notified.*`,
         metadata: { action: "delete_employee", success: true, data }
       };
     } catch (error: any) {
