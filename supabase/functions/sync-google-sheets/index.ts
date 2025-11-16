@@ -69,18 +69,35 @@ serve(async (req) => {
       )
     }
 
-    const SHEET_ID = settings.google_sheet_id
-    console.log('Using Google Sheet ID from settings:', SHEET_ID)
+    // Sanitize and extract Google Sheet ID and gid from settings input
+    const rawInput = (settings.google_sheet_id || '').trim();
+    let sheetId = rawInput;
+    let gid = '0';
+    try {
+      if (rawInput.includes('/spreadsheets/d/')) {
+        const tail = rawInput.split('/spreadsheets/d/').pop() || '';
+        sheetId = (tail.split('/')[0] || '').split('http')[0];
+        const gidMatch = rawInput.match(/[?#&]gid=(\d+)/);
+        if (gidMatch) gid = gidMatch[1];
+      }
+      // Keep only allowed chars
+      sheetId = sheetId.replace(/[^a-zA-Z0-9-_]/g, '');
+    } catch (_) {
+      // fallback keeps original
+    }
+    console.log('Using sanitized Google Sheet ID:', sheetId, 'gid:', gid)
     
-    // Make the sheet public or use Google Sheets API with authentication
-    // For now, we'll use a public CSV export URL (gid=0 for first sheet)
-    const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=0`
+    // Build public CSV export URL
+    const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gid}`
     
-    console.log('Fetching data from Google Sheets...')
+    console.log('Fetching data from Google Sheets...', csvUrl)
     const response = await fetch(csvUrl)
     
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
+      const hint = response.status === 404 
+        ? 'Make sure the sheet is shared as "Anyone with the link can view" and the ID is correct.' 
+        : 'Unexpected error fetching the sheet.';
+      throw new Error(`HTTP error! status: ${response.status}. ${hint}`)
     }
     
     const csvText = await response.text()

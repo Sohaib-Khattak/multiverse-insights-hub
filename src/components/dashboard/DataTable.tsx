@@ -114,14 +114,18 @@ const DataTable = ({ type }: DataTableProps) => {
       
       if (response.error) {
         console.error('Sync error:', response.error);
+        // Surface a helpful hint to the user
+        toast.error('Sync failed. Check Settings -> Google Sheet link and sharing (Anyone with link can view).');
         return;
       }
       
       // Refresh the employee data after sync
       await fetchEmployees();
+      toast.success(response.data?.message || 'Synced employees successfully');
       console.log('Sync completed successfully');
     } catch (error) {
       console.error('Sync error:', error);
+      toast.error('Sync failed. Please try again.');
     } finally {
       setSyncing(false);
     }
