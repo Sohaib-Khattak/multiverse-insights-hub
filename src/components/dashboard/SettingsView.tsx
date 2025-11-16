@@ -253,6 +253,27 @@ const SettingsView = () => {
       </Card>
 
       <Card className="p-6">
+        <h3 className="text-xl font-semibold mb-4">How Google Sheets Sync Works</h3>
+        <div className="space-y-3 text-sm text-muted-foreground">
+          <p><strong>Important:</strong> The sync is <strong>one-way</strong> from Google Sheets to your dashboard.</p>
+          <p><strong>1.</strong> Make your Google Sheet public (File → Share → Anyone with the link can view)</p>
+          <p><strong>2.</strong> Copy the Sheet ID from the URL: <code className="text-xs">docs.google.com/spreadsheets/d/[THIS_IS_THE_ID]/edit</code></p>
+          <p><strong>3.</strong> Paste it above and save settings</p>
+          <p><strong>4.</strong> Click "Sync with Google Sheets" button in the Employees tab</p>
+          <p><strong>5.</strong> Your sheet data will be imported and replace existing employee data</p>
+          <div className="mt-4 p-3 bg-muted rounded-md">
+            <p className="font-semibold text-foreground mb-2">After syncing:</p>
+            <ul className="list-disc list-inside space-y-1">
+              <li>Use the dashboard to add, update, or delete employees</li>
+              <li>Changes in the dashboard do NOT sync back to Google Sheets</li>
+              <li>Webhooks will notify N8N/external systems of any changes</li>
+              <li>Re-syncing from Google Sheets will overwrite dashboard data</li>
+            </ul>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="p-6">
         <h3 className="text-xl font-semibold mb-4">How to set up N8N Webhook</h3>
         <div className="space-y-3 text-sm text-muted-foreground">
           <p><strong>1.</strong> In N8N, create a new workflow with a Webhook node</p>
