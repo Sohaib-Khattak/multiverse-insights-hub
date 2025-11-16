@@ -82,10 +82,24 @@ const SettingsView = () => {
         }
       }
 
+      // Normalize Google Sheet input (accept full URL or ID)
+      const rawSheet = googleSheetId.trim();
+      let sheetId = rawSheet;
+      if (rawSheet.includes('/spreadsheets/d/')) {
+        const tail = rawSheet.split('/spreadsheets/d/').pop() || '';
+        sheetId = (tail.split('/')[0] || '').split('http')[0];
+      }
+      sheetId = sheetId.replace(/[^a-zA-Z0-9-_]/g, '');
+      if (!sheetId) {
+        toast.error('Invalid Google Sheet link or ID');
+        setLoading(false);
+        return;
+      }
+
       const settings = {
         user_id: user.id,
         webhook_url: raw || null,
-        google_sheet_id: googleSheetId.trim(),
+        google_sheet_id: sheetId,
         auto_sync_enabled: autoSyncEnabled,
       };
 
