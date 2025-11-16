@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface Employee {
   id: string;
@@ -126,6 +127,43 @@ const DataTable = ({ type }: DataTableProps) => {
     }
   };
 
+  const handleDeleteEmployee = async (employeeId: string, employeeName: string) => {
+    if (!confirm(`Are you sure you want to delete ${employeeName}?`)) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('employees')
+        .delete()
+        .eq('id', employeeId);
+
+      if (error) throw error;
+
+      toast.success(`Deleted ${employeeName} successfully`);
+
+      // Trigger webhook notification
+      await supabase.functions.invoke('webhook-integration', {
+        body: {
+          action: 'send_to_webhook',
+          data: {
+            event: 'employee_deleted',
+            employee: { id: employeeId, name: employeeName },
+            timestamp: new Date().toISOString()
+          }
+        }
+      });
+
+      // Refresh the employee list
+      await fetchEmployees();
+      window.dispatchEvent(new CustomEvent('data-updated'));
+      console.log('Employee deleted successfully');
+    } catch (error) {
+      console.error('Error deleting employee:', error);
+      toast.error('Failed to delete employee');
+    }
+  };
+
   useEffect(() => {
     if (type === 'employees') {
       fetchEmployees();
@@ -171,7 +209,7 @@ const DataTable = ({ type }: DataTableProps) => {
     );
   };
 
-  const ActionMenu = () => (
+  const ActionMenu = ({ employee }: { employee?: Employee }) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
@@ -187,10 +225,15 @@ const DataTable = ({ type }: DataTableProps) => {
           <Edit className="h-4 w-4" />
           Edit
         </DropdownMenuItem>
-        <DropdownMenuItem className="gap-2 text-destructive hover:bg-destructive/10">
-          <Trash2 className="h-4 w-4" />
-          Delete
-        </DropdownMenuItem>
+        {employee && (
+          <DropdownMenuItem 
+            className="gap-2 text-destructive hover:bg-destructive/10"
+            onClick={() => handleDeleteEmployee(employee.id, employee.name)}
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

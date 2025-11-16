@@ -20,14 +20,57 @@ serve(async (req) => {
   }
 
   try {
+    // Get the authorization header
+    const authHeader = req.headers.get('Authorization')
+    
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      {
+        global: {
+          headers: authHeader ? { Authorization: authHeader } : {}
+        }
+      }
     )
 
-    // User's Google Sheet ID from the URL
-    const SHEET_ID = '13NtfvTbaoo2h8VYTFvVdE_a82M1jLwbVyoiUVP1qX70'
-    const SHEET_NAME = 'Sheet1' // Adjust if your sheet has a different name
+    // Get the authenticated user
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser()
+    
+    if (userError || !user) {
+      console.error('Authentication error:', userError)
+      return new Response(
+        JSON.stringify({ error: 'Authentication required' }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 401,
+        }
+      )
+    }
+
+    // Fetch user's settings to get their Google Sheet ID
+    const { data: settings, error: settingsError } = await supabaseClient
+      .from('settings')
+      .select('google_sheet_id')
+      .eq('user_id', user.id)
+      .maybeSingle()
+
+    if (settingsError) {
+      console.error('Error fetching settings:', settingsError)
+      throw new Error('Failed to fetch user settings')
+    }
+
+    if (!settings || !settings.google_sheet_id) {
+      return new Response(
+        JSON.stringify({ error: 'Please configure your Google Sheet ID in Settings first' }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 400,
+        }
+      )
+    }
+
+    const SHEET_ID = settings.google_sheet_id
+    console.log('Using Google Sheet ID from settings:', SHEET_ID)
     
     // Make the sheet public or use Google Sheets API with authentication
     // For now, we'll use a public CSV export URL (gid=0 for first sheet)
