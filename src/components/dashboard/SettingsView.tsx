@@ -221,11 +221,11 @@ const SettingsView = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="googleSheetId">Google Sheet ID</Label>
+            <Label htmlFor="googleSheetId">Google Sheet ID or URL</Label>
             <Input
               id="googleSheetId"
               type="text"
-              placeholder="Sheet ID from URL"
+              placeholder="Paste your Google Sheets URL or ID"
               value={googleSheetId}
               onChange={(e) => setGoogleSheetId(e.target.value)}
               disabled={loading}
@@ -233,6 +233,12 @@ const SettingsView = () => {
             <p className="text-sm text-muted-foreground">
               Extract the ID from your Google Sheet URL: docs.google.com/spreadsheets/d/[THIS_IS_THE_ID]/edit
             </p>
+            <Alert className="mt-2">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription className="text-xs">
+                <strong>Required:</strong> In Google Sheets, click <strong>Share</strong> → Change to <strong>"Anyone with the link"</strong> → <strong>Viewer</strong>
+              </AlertDescription>
+            </Alert>
           </div>
 
           <div className="flex items-center justify-between">

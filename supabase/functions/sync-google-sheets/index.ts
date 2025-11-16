@@ -94,9 +94,14 @@ serve(async (req) => {
     const response = await fetch(csvUrl)
     
     if (!response.ok) {
-      const hint = response.status === 404 
-        ? 'Make sure the sheet is shared as "Anyone with the link can view" and the ID is correct.' 
-        : 'Unexpected error fetching the sheet.';
+      let hint = 'Unexpected error fetching the sheet.';
+      if (response.status === 400) {
+        hint = 'Sheet not accessible. In Google Sheets, click Share → Change to "Anyone with the link" → Viewer. Or check if the Sheet ID is correct.';
+      } else if (response.status === 404) {
+        hint = 'Sheet not found. Verify the Sheet ID is correct and the sheet exists.';
+      } else if (response.status === 403) {
+        hint = 'Access denied. Make sure the sheet is shared as "Anyone with the link can view".';
+      }
       throw new Error(`HTTP error! status: ${response.status}. ${hint}`)
     }
     
